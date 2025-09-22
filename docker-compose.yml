@@ -1,0 +1,26 @@
+version: "3.9"
+
+services:
+  backend:
+    build: ./backend
+    container_name: packet-analyzer-backend
+    ports:
+      - "8000:8000"
+    cap_add:
+      - NET_ADMIN   # needed for scapy packet sniffing
+    networks:
+      - packetnet
+
+  frontend:
+    build: ./frontend
+    container_name: packet-analyzer-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - packetnet
+
+networks:
+  packetnet:
+    driver: bridge
