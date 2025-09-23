@@ -15,18 +15,21 @@ pipeline {
                 git branch: 'testing', url: 'https://github.com/srini341/Network-Packet-Analyzer.git'
             }
         }
-
+        stage('Setup Node') {
+          steps {
+            sh '''
+              export NVM_DIR="$HOME/.nvm"
+              [ -s "$NVM_DIR/nvm.sh" ] && source "$NVM_DIR/nvm.sh"
+              nvm use 20
+              node -v
+              npm -v
+            '''
+          }
+        }
         stage('Build Frontend') {
             steps {
                 dir('frontend/packet-analyzer') {
                     sh 'ls -ltr'
-                    sh '''
-                    export NVM_DIR="$HOME/.nvm"
-                    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-                    nvm use 20
-                    '''
-                    sh 'node -v'
-                    sh 'npm -v'
                     sh 'npm install'
                     sh 'npm run build'
                     sh 'docker build -t $ECR_REGISTRY/$FRONTEND_IMAGE:latest .'
