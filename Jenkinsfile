@@ -1,91 +1,57 @@
 pipeline {
     agent any
 
-    tools {
-        nodejs 'NodeJS_18'
-    }
-
     environment {
-        BACKEND_IMAGE = 'your-dockerhub-username/packet-analyzer-backend'
-        FRONTEND_IMAGE = 'your-dockerhub-username/packet-analyzer-ui'
-        K8S_MANIFEST_DIR = 'k8s'
+        AWS_REGION     = "us-east-1"
+        ECR_REGISTRY   = "387296555306.dkr.ecr.us-east-1.amazonaws.com/networkpacketanalyzer"
+        FRONTEND_IMAGE = "Network-Packet-Analyzer-backend-service"
+        BACKEND_IMAGE  = "Network-Packet-Analyzer-frontend-service"
+        AWS_CREDENTIALS = 'aws-credentials-id'   // Jenkins credentials ID for AWS
     }
 
     stages {
         stage('Checkout') {
             steps {
-                git url: 'https://bitbucket.org/your-org/packet-analyzer.git', branch: 'main'
+                git branch: 'testing', url: 'https://github.com/srini341/Network-Packet-Analyzer.git'
             }
         }
 
-        stage('Build & Test Backend') {
+        stage('Build Frontend') {
             steps {
-                dir('backend') {
-                    sh 'pip install -r requirements.txt'
-                    sh 'pytest tests || echo "Tests failed"'
-                }
-            }
-        }
-
-        stage('Build & Test Frontend') {
-            steps {
-                dir('frontend') {
+                dir('frontend/packet-analyzer') {
+                    sh 'cd frontend/packet-analyzer'
+                    sh 'ls -ltr'
+                    sh 'node -v'
+                    sh 'npm -v'
                     sh 'npm install'
                     sh 'npm run build'
+                    sh 'docker build -t $ECR_REGISTRY/$FRONTEND_IMAGE:latest .'
                 }
             }
         }
 
-        stage('Docker Build & Push') {
-            parallel {
-                stage('Push Backend Image') {
-                    steps {
-                        dir('backend') {
-                            script {
-                                def img = docker.build("${BACKEND_IMAGE}")
-                                docker.withRegistry('', 'dockerhub-creds') {
-                                    img.push("latest")
-                                }
-                            }
-                        }
-                    }
-                }
-
-                stage('Push Frontend Image') {
-                    steps {
-                        dir('frontend') {
-                            script {
-                                def img = docker.build("${FRONTEND_IMAGE}")
-                                docker.withRegistry('', 'dockerhub-creds') {
-                                    img.push("latest")
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        stage('Deploy to Kubernetes') {
+        stage('Build Backend') {
             steps {
-                script {
-                    sh "kubectl apply -f ${K8S_MANIFEST_DIR}/backend-deployment.yaml"
-                    sh "kubectl apply -f ${K8S_MANIFEST_DIR}/backend-service.yaml"
-                    sh "kubectl apply -f ${K8S_MANIFEST_DIR}/frontend-deployment.yaml"
-                    sh "kubectl apply -f ${K8S_MANIFEST_DIR}/frontend-service.yaml"
-                    // Optional:
-                    // sh "kubectl apply -f ${K8S_MANIFEST_DIR}/ingress.yaml"
+                dir('backend') {
+                    sh 'mvn clean package -DskipTests'
+                    sh 'docker build -t $ECR_REGISTRY/$BACKEND_IMAGE:latest .'
                 }
             }
         }
-    }
 
-    post {
-        success {
-            echo "✅ Deployment successful!"
-        }
-        failure {
-            echo "❌ Deployment failed!"
+        stage('Push Images to ECR') {
+            steps {
+                withAWS(region: "${AWS_REGION}", credentials: "${AWS_CREDENTIALS}") {
+                    script {
+                        sh '''
+                            aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+                            docker push $ECR_REGISTRY/$FRONTEND_IMAGE:latest
+                            docker push $ECR_REGISTRY/$BACKEND_IMAGE:latest
+                        '''
+                    }
+                }
+            }
         }
     }
 }
+
