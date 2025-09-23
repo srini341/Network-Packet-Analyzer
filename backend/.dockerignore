@@ -1,0 +1,43 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+.env
+*.env
+
+# Docker-related
+Dockerfile
+.dockerignore
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor folders and files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Git
+.git/
+.gitignore
+
+# Cache
+*.egg-info/
+.eggs/
+.cache/
+*.bak
+
+# Test artifacts
+htmlcov/
+.coverage
+.tox/
+.pytest_cache/
+tests/__pycache__/
