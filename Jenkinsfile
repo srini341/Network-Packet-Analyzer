@@ -19,7 +19,6 @@ pipeline {
         stage('Build Frontend') {
             steps {
                 dir('frontend/packet-analyzer') {
-                    sh 'cd frontend/packet-analyzer'
                     sh 'ls -ltr'
                     sh 'node -v'
                     sh 'npm -v'
