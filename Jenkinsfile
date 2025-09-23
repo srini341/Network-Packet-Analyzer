@@ -18,13 +18,13 @@ pipeline {
         stage('Setup Node') {
           steps {
             sh '''
-              export NVM_DIR="$HOME/.nvm"
-              [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-              [ -s "$NVM_DIR/bash_completion" ] && . "$NVM_DIR/bash_completion"
-              nvm install 20
-              nvm use 20
-              node -v
-              npm -v
+                  export NVM_DIR="$HOME/.nvm"
+                  [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+                  nvm install 20
+                  nvm use 20
+                  export PATH="$NVM_DIR/versions/node/v20.*/bin:$PATH"
+                  node -v
+                  npm -v
             '''
           }
         }
