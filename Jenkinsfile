@@ -20,6 +20,11 @@ pipeline {
             steps {
                 dir('frontend/packet-analyzer') {
                     sh 'ls -ltr'
+                    sh '''
+                    export NVM_DIR="$HOME/.nvm"
+                    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+                    nvm use 20
+                    '''
                     sh 'node -v'
                     sh 'npm -v'
                     sh 'npm install'
